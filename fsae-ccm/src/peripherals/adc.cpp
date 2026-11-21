@@ -106,10 +106,10 @@ void ADC_Init() {
 
         APPS1_REST_ADC = (apps1Sum/samples);
         APPS2_REST_ADC = (apps2Sum / samples);
-        Serial.print("APPS1 Calibrated: ");
-        Serial.print(APPS1_REST_ADC);
-        Serial.print(" |   APPS2 Calibrated: ");
-        Serial.println(APPS2_REST_ADC);
+        // Serial.print("APPS1 Calibrated: ");
+        // Serial.print(APPS1_REST_ADC);
+        // Serial.print(" |   APPS2 Calibrated: ");
+        // Serial.println(APPS2_REST_ADC);
         bseSum1 /= samples;
         bseSum2 /= samples;
 

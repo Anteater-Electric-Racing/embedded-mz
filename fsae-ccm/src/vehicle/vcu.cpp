@@ -125,13 +125,10 @@ void threadVCU(void *pvParameters) {
                         delay(1000);
                         digitalWrite(28, 0);
                         if (PCC_PrechargeComplete()) {
-                            Serial.println("This is getting triggered!");
                             vehicleState = STATE_DRIVING;
                         }
                         hornEnable = false;
                     }
-                    // Speaker_Play(); // Play Ready to Drive sound obsolete
-                    // after switching to horn
                 }
             } else {
                 digitalWrite(28, 0);
@@ -146,14 +143,12 @@ void threadVCU(void *pvParameters) {
             //     vehicleState = STATE_IDLE;
             // } else {
             if (RTM_ButtonState()) {
-
                 DTI_SendEnableCommand(true);
                 if (HIMAC_FLAG) {
                     targetTorque = VCU_TorqueMap(debugPedalDemand);
                 } else {
                     targetTorque = VCU_TorqueMap(pedalAccel);
                 }
-
                 // float batteryFactor =
                 // VCU_Derate(BMS_GetOrionData()->highTemp); float
                 // motorFactor = VCU_Derate(DTI_GetDTIData()->motorTemp);

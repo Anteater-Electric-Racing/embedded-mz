@@ -117,7 +117,8 @@ void threadADC(void *pvParameters) {
     lastWakeTime = xTaskGetTickCount();
     while (true) {
         vTaskDelayUntil(&lastWakeTime, TICKTYPE_FREQUENCY);
-        adc_last_run_tick = xTaskGetTickCount(); // Update Wdt tick
+        adc_last_run_tick.store(xTaskGetTickCount(),
+                                std::memory_order_relaxed); // Update Wdt tick
         for (uint16_t currentIndexADC0 = 0;
              currentIndexADC0 < SENSOR_PIN_AMT_ADC0; ++currentIndexADC0) {
             uint16_t currentPinADC0 = adc0Pins[currentIndexADC0];

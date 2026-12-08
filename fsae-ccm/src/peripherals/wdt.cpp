@@ -1,6 +1,10 @@
 #include <Arduino.h>
-#include <Watchdog_t4.h>
-#include <arduino_freertos.h>
+#include <esp_err.h>
+#include <esp_idf_version.h>
+#include <esp_task_wdt.h>
+#include <sdkconfig.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 
 #include "wdt.h"
 
@@ -25,7 +29,25 @@ static uint8_t WDT_REQUIRED_MASK = 0b0000; // 0b000 represents no flags
 
 static constexpr uint32_t WDT_CHECK_PERIOD_MS = 100;
 
-static WDT_T4<WDT1> WDT;
+static void WDT_HardwareInit() {
+#if ESP_IDF_VERSION_MAJOR >= 5
+    esp_task_wdt_config_t config = {};
+    config.timeout_ms = 1000;
+    config.idle_core_mask =
+        (1U << CONFIG_FREERTOS_NUMBER_OF_CORES) - 1U;
+    config.trigger_panic = true;
+
+    esp_err_t err = esp_task_wdt_init(&config);
+    if (err == ESP_ERR_INVALID_STATE) {
+        err = esp_task_wdt_reconfigure(&config);
+    }
+    ESP_ERROR_CHECK(err);
+#else
+    ESP_ERROR_CHECK(esp_task_wdt_init(1, true));
+#endif
+    ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
+    Serial.println("Watchdog initialized (1 second timeout)");
+}
 
 void WDT_Init() {
     TickType_t now = xTaskGetTickCount();
@@ -33,19 +55,11 @@ void WDT_Init() {
     can_last_run_tick = now;
     main_last_run_tick = now;
     vcu_last_run_tick = now;
-
-    WDT_timings_t config;
-
-    config.timeout = 1.0; // second before reset
-    config.trigger = 0.0;
-    config.callback = nullptr;
-
-    WDT.begin(config);
-
-    Serial.println("Watchdog initialized (1 second timeout)");
 }
 
 void threadWDT(void *pvParameters) {
+    WDT_HardwareInit();
+
     TickType_t now;
 
     TickType_t adc_ageTicks;
@@ -94,7 +108,7 @@ void threadWDT(void *pvParameters) {
 
         // pet if 0b0000
         if (mask == WDT_REQUIRED_MASK) {
-            WDT.feed(); // pet hardware watchdog
+            ESP_ERROR_CHECK(esp_task_wdt_reset());
             // Serial.println("WDT fed successfully");
         } else {
             if (mask & WDT_BIT_ADC) {

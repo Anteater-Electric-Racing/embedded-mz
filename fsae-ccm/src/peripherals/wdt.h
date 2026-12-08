@@ -1,6 +1,6 @@
 #pragma once
 
-#include <arduino_freertos.h>
+#include <freertos/FreeRTOS.h>
 
 extern TickType_t adc_last_run_tick;
 extern TickType_t can_last_run_tick;

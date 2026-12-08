@@ -75,7 +75,8 @@ void VCU_Init() {
 
 void threadVCU(void *pvParameters) {
     while (true) {
-        vcu_last_run_tick = xTaskGetTickCount(); // update WDT tick
+        vcu_last_run_tick.store(xTaskGetTickCount(),
+                                std::memory_order_relaxed); // update WDT tick
         float pedalAccel = APPS_GetAPPSReading();
         float pedalBrake = BSE_GetBSEAverage();
         float targetTorque = 0.0f;

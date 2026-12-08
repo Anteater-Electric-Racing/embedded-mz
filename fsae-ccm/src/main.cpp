@@ -84,7 +84,8 @@ void threadMain(void *pvParameters) {
 #endif
     while (true) {
         // WSS_Update();
-        main_last_run_tick = xTaskGetTickCount(); // update WDT tick
+        main_last_run_tick.store(xTaskGetTickCount(),
+                                 std::memory_order_relaxed); // update WDT tick
         thermal_regulate();
         /*============ LOW PRIORITY GPIO UPDATES ============*/
         digitalWrite(13, HIGH); // orange led on teensy

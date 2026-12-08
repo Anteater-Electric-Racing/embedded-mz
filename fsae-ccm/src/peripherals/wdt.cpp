@@ -14,10 +14,10 @@
 #define VCU_FAULT_TIME_THRESHOLD_MS 1000000
 
 // Global watchdog tick tracking variables
-TickType_t adc_last_run_tick = 0;
-TickType_t can_last_run_tick = 0;
-TickType_t main_last_run_tick = 0;
-TickType_t vcu_last_run_tick = 0;
+std::atomic<TickType_t> adc_last_run_tick{0};
+std::atomic<TickType_t> can_last_run_tick{0};
+std::atomic<TickType_t> main_last_run_tick{0};
+std::atomic<TickType_t> vcu_last_run_tick{0};
 
 // Bitmask flag definition
 static uint8_t WDT_BIT_ADC = 0b0001;
@@ -51,10 +51,10 @@ static void WDT_HardwareInit() {
 
 void WDT_Init() {
     TickType_t now = xTaskGetTickCount();
-    adc_last_run_tick = now;
-    can_last_run_tick = now;
-    main_last_run_tick = now;
-    vcu_last_run_tick = now;
+    adc_last_run_tick.store(now, std::memory_order_relaxed);
+    can_last_run_tick.store(now, std::memory_order_relaxed);
+    main_last_run_tick.store(now, std::memory_order_relaxed);
+    vcu_last_run_tick.store(now, std::memory_order_relaxed);
 }
 
 void threadWDT(void *pvParameters) {
@@ -77,18 +77,27 @@ void threadWDT(void *pvParameters) {
     uint8_t mask;
 
     for (;;) {
+        const TickType_t adc_last_run =
+            adc_last_run_tick.load(std::memory_order_relaxed);
+        const TickType_t can_last_run =
+            can_last_run_tick.load(std::memory_order_relaxed);
+        const TickType_t main_last_run =
+            main_last_run_tick.load(std::memory_order_relaxed);
+        const TickType_t vcu_last_run =
+            vcu_last_run_tick.load(std::memory_order_relaxed);
+
         now = xTaskGetTickCount();
 
-        adc_ageTicks = now - adc_last_run_tick;
+        adc_ageTicks = now - adc_last_run;
         adc_ageMs = adc_ageTicks * portTICK_PERIOD_MS;
 
-        can_ageTicks = now - can_last_run_tick;
+        can_ageTicks = now - can_last_run;
         can_ageMs = can_ageTicks * portTICK_PERIOD_MS;
 
-        main_ageTicks = now - main_last_run_tick;
+        main_ageTicks = now - main_last_run;
         main_ageMs = main_ageTicks * portTICK_PERIOD_MS;
 
-        vcu_ageTicks = now - vcu_last_run_tick;
+        vcu_ageTicks = now - vcu_last_run;
         vcu_ageMs = vcu_ageTicks * portTICK_PERIOD_MS;
 
         mask = 0b0000;

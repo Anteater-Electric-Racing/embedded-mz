@@ -150,12 +150,13 @@ void threadBus(void *pvParameters) {
     xLastWakeTime = xTaskGetTickCount();
 
     while (true) {
-        can_last_run_tick = xTaskGetTickCount(); // update WDT tick
+        const TickType_t canTaskTick = xTaskGetTickCount();
+        can_last_run_tick.store(canTaskTick, std::memory_order_relaxed);
 
         // Read the CAN messages
         CAN_Receive(&rx_id, &rx_data);
-        canAgeMs = (can_last_run_tick - canLatestHealthyStateTime) *
-                   portTICK_PERIOD_MS;
+        const TickType_t now = xTaskGetTickCount();
+        canAgeMs = (now - canLatestHealthyStateTime) * portTICK_PERIOD_MS;
         if (canAgeMs > CAN_FAULT_TIME_THRESHOLD_MS) { // 100 ms
             // Faults_SetFault(FAULT_CAN);
             // Serial.println("CAN FAULT");

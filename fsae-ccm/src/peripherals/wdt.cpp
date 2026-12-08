@@ -2,9 +2,9 @@
 #include <esp_err.h>
 #include <esp_idf_version.h>
 #include <esp_task_wdt.h>
-#include <sdkconfig.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
+#include <sdkconfig.h>
 
 #include "wdt.h"
 
@@ -33,8 +33,7 @@ static void WDT_HardwareInit() {
 #if ESP_IDF_VERSION_MAJOR >= 5
     esp_task_wdt_config_t config = {};
     config.timeout_ms = 1000;
-    config.idle_core_mask =
-        (1U << CONFIG_FREERTOS_NUMBER_OF_CORES) - 1U;
+    config.idle_core_mask = (1U << CONFIG_FREERTOS_NUMBER_OF_CORES) - 1U;
     config.trigger_panic = true;
 
     esp_err_t err = esp_task_wdt_init(&config);

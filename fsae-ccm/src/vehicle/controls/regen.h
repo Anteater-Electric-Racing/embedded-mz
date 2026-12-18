@@ -11,7 +11,7 @@ struct RegenConfig {
     float liftOffA = 0.0f;    // motor AC amps at released accelerator
     float brakeAddedA = 0.0f; // extra motor AC amps at full brake pressure
     float maxMotorA = 0.0f;
-    float maxBatteryA = 0.0f; // battery DC charging amps, not motor amps
+    float maxBatteryA = 0.0f; // battery DC charging amps, not motor amps : measure this value
     float voltageStartV = 290.0f;
     float voltageStopV = 400.0f;
     float batteryMinC = 0.0f; // no regen below this temperature
@@ -19,6 +19,8 @@ struct RegenConfig {
     float temperatureStopC = 0.0f;
     float speedStartErpm = 20000.0f;
     float speedFullErpm = 80000.0f;
+    float socStartPct = 0.0f;  // TODO: tune these placeholder values
+    float socStopPct = 0.0f;
 };
 
 struct RegenInputs {
@@ -30,6 +32,7 @@ struct RegenInputs {
     float batteryHighC = 0.0f;
     float chargeLimitA = 0.0f; // BMS charge-current limit, DC amps
     float forwardErpm = 0.0f;  // positive for forward motion
+    float soc = -1.0f; //invalid until set by bms (valid range)
 };
 
 struct RegenRequest {

@@ -9,6 +9,8 @@ float fraction(float value, float start, float end) {
 }
 } // namespace
 
+// speed, traction 
+// 
 RegenRequest Regen_Calculate(const RegenInputs &in, const RegenConfig &c) {
     // 1. Reject missing calibration or invalid readings.
     const float values[] = {in.accelerator,     in.brakePsi,
@@ -35,7 +37,9 @@ RegenRequest Regen_Calculate(const RegenInputs &in, const RegenConfig &c) {
         c.speedFullErpm <= c.speedStartErpm || in.accelerator < 0 ||
         in.accelerator > 1 || in.packV <= 0 ||
         in.batteryLowC > in.batteryHighC || in.batteryLowC < c.batteryMinC ||
-        in.chargeLimitA <= 0)
+        in.chargeLimitA <= 0 || 
+        in.soc <0 || in.soc > 100 || 
+        c.socStopPct <= c.socStartPct) 
         return {};
 
     // 2. Add mild lift-off braking and pressure-dependent braking.
@@ -52,9 +56,14 @@ RegenRequest Regen_Calculate(const RegenInputs &in, const RegenConfig &c) {
     const float temperatureFactor =
         1.0f -
         fraction(in.batteryHighC, c.temperatureStartC, c.temperatureStopC);
-    const float batteryFactor = std::min(voltageFactor, temperatureFactor);
+    // add soc 
+    const float socFactor = 1.0f - fraction(in.soc, c.socStartPct, c.socStopPct);
+
+    const float batteryFactor = std::min({voltageFactor, temperatureFactor, socFactor});
     const float speedFactor =
         fraction(in.forwardErpm, c.speedStartErpm, c.speedFullErpm);
+
+    
 
     // Motor AC amps and battery DC amps are different limits. A live DTI
     // adapter must enforce BOTH; do not use the BMS limit as a motor-amp cap.

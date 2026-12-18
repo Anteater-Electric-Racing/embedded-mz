@@ -275,6 +275,11 @@ typedef struct {
     float highCellVolt; // Volts
     float avgCellVolt;  // Volts
     uint8_t lowCellID;
+    
+    bool hasReceivedOBMS1; // true/false
+    bool hasReceivedOBMS2; // true/false
+    TickType_t lastRxTickOBMS1; //ticks
+    TickType_t lastRxTickOBMS2; //ticks
 } OrionBMSData;
 
 typedef struct __attribute__((packed)) {

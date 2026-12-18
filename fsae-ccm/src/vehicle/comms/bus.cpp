@@ -94,12 +94,16 @@ void Bus_Init() {
 
     bmsData = {.packCurrent = 0.0F,
                .packVoltage = 0.0F,
-               .soc = 0.0F,
+               .soc = -1.0F, // change for validation
                .relayState = 0,
                .dischargeLimit = 0.0F,
                .chargeLimit = 0.0F,
                .highTemp = 25,
-               .lowTemp = 25};
+               .lowTemp = 25,
+               .hasReceivedOBMS1 = false,
+               .hasReceivedOBMS2 = false,
+               .lastRxTickOBMS1 = 0, 
+               .lastRxTickOBMS2 = 0};
 
     imdData = {.resistance = 0.0F, // kOhm
                .hv_voltage = 0.0F, // Volts
@@ -321,10 +325,13 @@ void threadBus(void *pvParameters) {
             memcpy(&raw, &rx_data, sizeof(raw));
 
             taskENTER_CRITICAL();
+
             bmsData.packCurrent = raw.packCurrent * 0.1F;
             bmsData.packVoltage = raw.packVoltage * 0.1F;
             bmsData.soc = raw.packSOC * 0.5F;
             bmsData.relayState = raw.relayState;
+            bmsData.hasReceivedOBMS1 = true;
+            bmsData.lastRxTickOBMS1 = xTaskGetTickCount();
             taskEXIT_CRITICAL();
             break;
         }
@@ -338,6 +345,8 @@ void threadBus(void *pvParameters) {
             bmsData.chargeLimit = (float)raw.packCCL;    // Regen Current Limits
             bmsData.highTemp = raw.highTemp;
             bmsData.lowTemp = raw.lowTemp;
+            bmsData.hasReceivedOBMS2 = true;
+            bmsData.lastRxTickOBMS2 = xTaskGetTickCount();
             taskEXIT_CRITICAL();
             break;
         }

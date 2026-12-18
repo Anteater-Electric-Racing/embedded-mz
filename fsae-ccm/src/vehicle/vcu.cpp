@@ -4,10 +4,12 @@
 #define SPEED_P_GAIN 0.01F // Proportional gain for speed control
 #define SPEED_I_GAIN 0.1F  // Integral gain for speed control
 #define LOW_VOLT_LIMIT 2.3F
+#define BMS_TIMEOUT_TICKS pdMS_TO_TICKS(500) // PLACEHOLDER
 
 constexpr float TEMP_START = 70.0f; // Temperature at which Derating Starts
 constexpr float TEMP_MAX = 100.0f;  // Max Temperature, any Temperature greater
                                     // than this returns max derating factor
+
 
 #include "vehicle/vcu.h"
 #include "devices/linpots.h"
@@ -90,7 +92,8 @@ void threadVCU(void *pvParameters) {
 
 #if HIMAC_FLAG
         pedalAccel = debugPedalDemand;
-#endif
+#endif 
+        //add freshness check for the bms data
 
         // Preview only: existing getters do not establish telemetry freshness.
         RegenInputs regenInputs;
@@ -103,12 +106,19 @@ void threadVCU(void *pvParameters) {
         regenInputs.batteryLowC = battery->lowTemp;
         regenInputs.batteryHighC = battery->highTemp;
         regenInputs.chargeLimitA = battery->chargeLimit;
+        // add soc: 
+        regenInputs.soc = battery->soc; 
         regenInputs.forwardErpm = DTI_GetDTIData()->eRPM;
         const bool inverterHealthy = DTI_GetDTIData()->faultCode == 0;
+        const TickType_t now = xTaskGetTickCount();
+        const bool bmsDataFresh = battery->hasReceivedOBMS1 && battery->hasReceivedOBMS2 && 
+                                 (now - battery->lastRxTickOBMS1) < BMS_TIMEOUT_TICKS && 
+                                 (now- battery->lastRxTickOBMS2) < BMS_TIMEOUT_TICKS; 
         taskEXIT_CRITICAL();
         RegenRequest preview;
         if (vehicleState == STATE_DRIVING && RTM_ButtonState() &&
-            Faults_CheckAllClear() && inverterHealthy && !HIMAC_FLAG) {
+            Faults_CheckAllClear() && inverterHealthy && !HIMAC_FLAG &&
+            bmsDataFresh) {
             preview = Regen_Calculate(regenInputs, regenConfig);
         }
         regenPreviewMotorA = preview.motorBrakeA;
@@ -190,7 +200,7 @@ void threadVCU(void *pvParameters) {
                 // float smallestFactor =
                 //     min(batteryFactor, min(motorFactor, inverterFactor));
 
-                DTI_SetDCLimits(350.0F, -2.0);
+                DTI_SetDCLimits(350.0F, -preview.batteryChargeLimitA);
                 DTI_SetACLimits(400.0F, -AC_MAX_R);
 
                 DTI_SendAccelCommand(targetTorque);
